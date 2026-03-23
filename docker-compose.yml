@@ -1,0 +1,203 @@
+version: '3.8'
+
+services:
+  # Client Application
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=http://localhost:5000/api
+      - NODE_ENV=development
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    depends_on:
+      - server
+    networks:
+      - quantum-network
+
+  # Server Application
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=development
+      - PORT=5000
+      - CLIENT_URL=http://localhost:3000
+      - MONGO_URI=mongodb://mongodb:27017/quantumweaver
+      - FIGMA_TOKEN=${FIGMA_TOKEN}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - JWT_SECRET=${JWT_SECRET}
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+      - ./generated:/app/generated
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - quantum-network
+
+  # Database
+  mongodb:
+    image: mongo:5.0
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=quantumPassword123
+      - MONGO_INITDB_DATABASE=quantumweaver
+    volumes:
+      - mongodb_data:/data/db
+      - ./database/init:/docker-entrypoint-initdb.d
+    networks:
+      - quantum-network
+
+  # Redis for caching and sessions
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - quantum-network
+
+  # Quantum AI Engine
+  ai-engine:
+    build:
+      context: ./ai-engine
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - NODE_ENV=development
+      - PORT=8000
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ./ai-engine:/app
+      - /app/node_modules
+    depends_on:
+      - redis
+    networks:
+      - quantum-network
+
+  # Analytics Service
+  analytics:
+    build:
+      context: ./analytics-service
+      dockerfile: Dockerfile
+    ports:
+      - "9000:9000"
+    environment:
+      - NODE_ENV=development
+      - PORT=9000
+      - MONGO_URI=mongodb://mongodb:27017/quantumweaver
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ./analytics-service:/app
+      - /app/node_modules
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - quantum-network
+
+  # CDN Service (MinIO for object storage)
+  minio:
+    image: minio/minio:latest
+    ports:
+      - "9001:9000"
+      - "9002:9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin123
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - quantum-network
+
+  # Reverse Proxy (Nginx with SSL)
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./nginx/certs:/etc/nginx/certs
+      - ./client/dist:/var/www/client
+      - ./generated:/var/www/generated
+    depends_on:
+      - client
+      - server
+      - minio
+    networks:
+      - quantum-network
+
+  # SSL Certificate Generator (Let's Encrypt)
+  certbot:
+    image: certbot/certbot
+    volumes:
+      - ./nginx/certs:/etc/letsencrypt
+      - ./nginx/conf.d:/etc/nginx/conf.d
+    command: certonly --webroot --webroot-path=/var/www/certbot --email admin@quantumweaver.app --agree-tos --no-eff-email -d quantumweaver.app -d www.quantumweaver.app
+    networks:
+      - quantum-network
+
+networks:
+  quantum-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:
+    driver: local
+  redis_data:
+    driver: local
+  minio_data:
+    driver: local
+
+# Development overrides
+development:
+  services:
+    client:
+      environment:
+        - NODE_ENV=development
+    server:
+      environment:
+        - NODE_ENV=development
+    ai-engine:
+      environment:
+        - NODE_ENV=development
+
+# Production overrides
+production:
+  services:
+    client:
+      environment:
+        - NODE_ENV=production
+      build:
+        context: ./client
+        dockerfile: Dockerfile.prod
+    server:
+      environment:
+        - NODE_ENV=production
+      build:
+        context: ./server
+        dockerfile: Dockerfile.prod
+    ai-engine:
+      environment:
+        - NODE_ENV=production
+      build:
+        context: ./ai-engine
+        dockerfile: Dockerfile.prod

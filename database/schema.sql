@@ -1,0 +1,36 @@
+-- MongoDB uses schema.js files instead of SQL, but here's the conceptual structure:
+
+-- Projects Collection
+-- {
+--   _id: ObjectId,
+--   name: String,
+--   figmaUrl: String,
+--   figmaFileKey: String,
+--   languages: [String],
+--   status: String, // pending, processing, completed, failed
+--   generatedWebsites: [{
+--     language: String,
+--     url: String,
+--     filePath: String
+--   }],
+--   createdAt: Date,
+--   updatedAt: Date
+-- }
+
+-- Templates Collection
+-- {
+--   _id: ObjectId,
+--   name: String,
+--   description: String,
+--   category: String,
+--   isActive: Boolean,
+--   languagesSupported: [String],
+--   createdAt: Date,
+--   updatedAt: Date
+-- }
+
+-- Indexes for performance
+-- db.projects.createIndex({ "figmaFileKey": 1 })
+-- db.projects.createIndex({ "status": 1 })
+-- db.templates.createIndex({ "category": 1 })
+-- db.templates.createIndex({ "isActive": 1 })

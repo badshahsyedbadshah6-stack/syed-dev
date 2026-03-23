@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Reality - Demo Project</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: black; color: white; font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .quantum-orb {
+            width: 200px; height: 200px; border-radius: 50%;
+            background: linear-gradient(45deg, #FF006E, #3A86FF, #06FFB4);
+            animation: pulse 4s infinite alternate, spin 10s linear infinite;
+            box-shadow: 0 0 50px #FF006E, inset 0 0 50px #3A86FF;
+        }
+        @keyframes pulse { 0% { transform: scale(1); filter: hue-rotate(0deg); } 100% { transform: scale(1.5); filter: hue-rotate(360deg); } }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        
+        .overlay { position: absolute; text-align: center; pointer-events: none; z-index: 10; }
+        h1 { font-size: 4rem; letter-spacing: 10px; margin: 0; text-shadow: 0 0 20px #FF006E; animation: text-flicker 3s infinite; }
+        p { font-size: 1.2rem; color: #06FFB4; letter-spacing: 5px; }
+
+        @keyframes text-flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; text-shadow: 0 0 40px #3A86FF; }
+        }
+    </style>
+</head>
+<body>
+    <div class="quantum-orb"></div>
+    <div class="overlay">
+        <h1>QUANTUM DEMO</h1>
+        <p>GENERATION SUCCESSFUL</p>
+    </div>
+</body>
+</html>
